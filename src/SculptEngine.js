@@ -164,6 +164,17 @@ export class SculptEngine {
                 p.addScaledVector(this._avgNormal, -d * force * 2.0); 
                 modified = true;
             }
+            else if (params.tool === 'pinch') {
+                // Pulls vertices towards the center of the brush
+                p.lerp(this._localHit, force);
+                modified = true;
+            }
+            else if (params.tool === 'crease') {
+                // Combines a push (carving in) with a pinch (tightening)
+                p.addScaledVector(this._avgNormal, -force);
+                p.lerp(this._localHit, force * 0.5);
+                modified = true;
+            }
 
             positions.setXYZ(i, p.x, p.y, p.z);
         }

@@ -119,6 +119,8 @@ export class App {
                 case '2': this.setTool('push'); break;
                 case '3': this.setTool('smooth'); break;
                 case '4': this.setTool('flatten'); break;
+                case '5': this.setTool('pinch'); break;
+                case '6': this.setTool('crease'); break;
                 case 'z': 
                     if (e.ctrlKey || e.metaKey) {
                         if (e.shiftKey) {
@@ -216,8 +218,8 @@ export class App {
         }
 
         // Use a relatively dense sphere for sculpting
-        // Reduced to 96 for better mobile performance while keeping detail
-        const geometry = new THREE.SphereGeometry(0.4, 96, 96); 
+        // Increased to 128 to support smaller, more detailed brushes
+        const geometry = new THREE.SphereGeometry(0.4, 128, 128); 
         const material = new THREE.MeshStandardMaterial({
             color: 0xcc8855, // Clay color
             roughness: 0.6,

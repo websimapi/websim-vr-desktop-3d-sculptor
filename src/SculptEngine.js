@@ -38,7 +38,8 @@ export class SculptEngine {
         const normals = geometry.attributes.normal;
         
         // Convert world hit point to local space for calculation
-        this._localHit.copy(hitPoint).applyMatrix4(this.mesh.matrixWorld.invert());
+        const invMatrix = this.mesh.matrixWorld.clone().invert();
+        this._localHit.copy(hitPoint).applyMatrix4(invMatrix);
         
         // Determine radius in local space (approximate)
         const avgScale = (this.mesh.scale.x + this.mesh.scale.y + this.mesh.scale.z) / 3;

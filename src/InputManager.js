@@ -121,13 +121,11 @@ export class InputManager {
                 
                 const intersects = this.raycaster.intersectObject(mesh);
                 if (intersects.length > 0) {
+                    const hit = intersects[0];
+                    const normal = hit.face.normal.clone().transformDirection(mesh.matrixWorld).normalize();
                     return {
-                        point: intersects[0].point,
-                        normal: intersects[0].face.normal, // Note: this is local normal usually unless transformed, but Three Raycaster returns world geometry? Actually face.normal is local.
-                        // Actually Raycaster.intersectObject returns face.normal which needs transformation to world
-                        // But for simplicity in SculptEngine we converted hitPoint to local, so maybe we want local normal?
-                        // Let's pass the intersection face normal directly.
-                        
+                        point: hit.point,
+                        normal: normal,
                         isPressed: controller.userData.isSelecting,
                         source: 'vr'
                     };
@@ -139,9 +137,11 @@ export class InputManager {
             const intersects = this.raycaster.intersectObject(mesh);
             
             if (intersects.length > 0) {
+                const hit = intersects[0];
+                const normal = hit.face.normal.clone().transformDirection(mesh.matrixWorld).normalize();
                 return {
-                    point: intersects[0].point,
-                    normal: intersects[0].face.normal,
+                    point: hit.point,
+                    normal: normal,
                     isPressed: this.isMouseDown,
                     source: 'mouse'
                 };

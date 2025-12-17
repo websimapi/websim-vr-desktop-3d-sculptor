@@ -18,7 +18,8 @@ export class App {
 
         // Camera
         this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-        this.camera.position.set(0, 1.6, 2); // Typical eye height
+        this.camera.position.set(0, 1.3, 1.2); 
+        this.camera.lookAt(0, 0.8, 0);
         
         // Renderer
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -298,4 +299,6 @@ export class App {
         this.renderer.render(this.scene, this.camera);
     }
 }
+
+new App();
 

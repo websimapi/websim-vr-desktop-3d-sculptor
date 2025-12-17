@@ -95,6 +95,7 @@ export class App {
 
         // Initialize default mesh
         this.createSphere();
+        this.isSculpting = false;
         
         // Cursor Visualizer
         this.cursorMesh = new THREE.Mesh(
@@ -184,7 +185,8 @@ export class App {
         }
 
         // Use a relatively dense sphere for sculpting
-        const geometry = new THREE.SphereGeometry(0.4, 128, 128); 
+        // Reduced to 96 for better mobile performance while keeping detail
+        const geometry = new THREE.SphereGeometry(0.4, 96, 96); 
         const material = new THREE.MeshStandardMaterial({
             color: 0xcc8855, // Clay color
             roughness: 0.6,
@@ -222,6 +224,16 @@ export class App {
 
         // Scene Controls
         document.getElementById('reset-btn').addEventListener('click', () => this.createSphere());
+        
+        document.getElementById('undo-btn').addEventListener('click', () => {
+            this.sculptEngine.undo();
+            this.playSquish(); // Audio feedback
+        });
+
+        document.getElementById('redo-btn').addEventListener('click', () => {
+            this.sculptEngine.redo();
+            this.playSquish();
+        });
         
         document.getElementById('toggle-spin').addEventListener('click', () => {
             this.tools.isSpinning = !this.tools.isSpinning;
@@ -334,6 +346,11 @@ export class App {
 
                 // Handle Input
                 if (intersection.isPressed) {
+                    if (!this.isSculpting) {
+                        this.isSculpting = true;
+                        this.sculptEngine.startStroke();
+                    }
+
                     this.sculptEngine.sculpt(intersection.point, intersection.normal, {
                         tool: this.tools.current,
                         radius: this.tools.radius,
@@ -346,9 +363,18 @@ export class App {
                         this.playSquish();
                         this.lastSoundTime = now;
                     }
+                } else {
+                    if (this.isSculpting) {
+                        this.isSculpting = false;
+                        this.sculptEngine.endStroke();
+                    }
                 }
             } else {
                 this.cursorMesh.visible = false;
+                if (this.isSculpting) {
+                    this.isSculpting = false;
+                    this.sculptEngine.endStroke();
+                }
             }
         }
 

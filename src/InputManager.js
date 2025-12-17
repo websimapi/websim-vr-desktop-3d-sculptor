@@ -44,6 +44,10 @@ export class InputManager {
         this.container.addEventListener('mouseup', () => {
             this.isMouseDown = false;
         });
+
+        this.container.addEventListener('mouseleave', () => {
+            this.isMouseDown = false;
+        });
         
         // Touch support for mobile non-VR
         this.container.addEventListener('touchstart', (e) => {

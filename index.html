@@ -100,12 +100,20 @@
         <div class="panel">
             <h3>Sculpt Tools</h3>
             <div class="control-group">
+                <label>Actions</label>
+                <div class="btn-grid">
+                    <button id="undo-btn">Undo</button>
+                    <button id="redo-btn">Redo</button>
+                </div>
+            </div>
+
+            <div class="control-group">
                 <label>Tool Type</label>
                 <div class="btn-grid">
-                    <button class="tool-btn active" data-tool="pull">Pull (Add)</button>
-                    <button class="tool-btn" data-tool="push">Push (Sub)</button>
+                    <button class="tool-btn active" data-tool="pull">Pull</button>
+                    <button class="tool-btn" data-tool="push">Push</button>
                     <button class="tool-btn" data-tool="smooth">Smooth</button>
-                    <button class="tool-btn" data-tool="flatten">Pinch</button>
+                    <button class="tool-btn" data-tool="flatten">Flatten</button>
                 </div>
             </div>
             

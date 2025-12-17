@@ -20,7 +20,10 @@ export class SculptEngine {
         }
         
         // Optimisation: Geometry needs to be dynamic
-        mesh.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+        // Check if setUsage is available (it might not be on InterleavedBuffers from GLTF)
+        if (mesh.geometry.attributes.position.setUsage) {
+            mesh.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+        }
         mesh.geometry.computeBoundingSphere();
     }
 

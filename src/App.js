@@ -22,11 +22,20 @@ export class App {
         this.camera.lookAt(0, 0.8, 0);
         
         // Renderer
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
-        this.renderer.setPixelRatio(window.devicePixelRatio);
+        try {
+            // Attempt to create renderer - disabling antialias by default to prevent context creation errors on some devices
+            this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
+        } catch (e) {
+            console.warn("Standard renderer creation failed, attempting fallback...", e);
+            // Fallback: Simplest possible renderer
+            this.renderer = new THREE.WebGLRenderer({ antialias: false });
+        }
+        
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.xr.enabled = true;
         this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.container.appendChild(this.renderer.domElement);
         
         // VR Button
@@ -300,5 +309,13 @@ export class App {
     }
 }
 
-new App();
+try {
+    new App();
+} catch (e) {
+    console.error("Critical Failure:", e);
+    const alert = document.createElement('div');
+    alert.style.cssText = "position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(50,0,0,0.9); color:white; padding:20px; font-family:sans-serif; text-align:center; border-radius:8px; border:1px solid red;";
+    alert.innerHTML = `<strong>Error Loading 3D Engine</strong><br><small>${e.message}</small>`;
+    document.body.appendChild(alert);
+}
 

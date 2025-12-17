@@ -23,17 +23,34 @@ export class App {
         
         // Renderer
         try {
-            // Attempt to create renderer - disabling antialias by default to prevent context creation errors on some devices
-            this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
+            // Robust renderer initialization for restricted environments
+            this.renderer = new THREE.WebGLRenderer({ 
+                antialias: false, 
+                alpha: false,
+                powerPreference: 'default', // crucial for avoiding sandbox crashes
+                stencil: false,
+                depth: true
+            });
         } catch (e) {
             console.warn("Standard renderer creation failed, attempting fallback...", e);
-            // Fallback: Simplest possible renderer
-            this.renderer = new THREE.WebGLRenderer({ antialias: false });
+            try {
+                // Absolute fallback for low-end/restricted devices
+                 this.renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
+            } catch(e2) {
+                console.error("Critical: WebGL not supported", e2);
+                throw new Error("WebGL is not supported or is disabled in this browser.");
+            }
         }
         
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.xr.enabled = true;
+        
+        // XR Support
+        if (this.renderer.xr) {
+            this.renderer.xr.enabled = true;
+        }
+        
+        // Shadows
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.container.appendChild(this.renderer.domElement);
@@ -74,8 +91,7 @@ export class App {
         };
 
         // Sound
-        this.squishSound = new Audio('clay_squish.mp3');
-        this.squishSound.volume = 0.3;
+        this.initAudio();
 
         // Initialize default mesh
         this.createSphere();
@@ -95,6 +111,36 @@ export class App {
         
         // Start Loop
         this.renderer.setAnimationLoop(this.render.bind(this));
+    }
+
+    initAudio() {
+        this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        this.squishBuffer = null;
+        
+        fetch('clay_squish.mp3')
+            .then(response => response.arrayBuffer())
+            .then(arrayBuffer => this.audioCtx.decodeAudioData(arrayBuffer))
+            .then(audioBuffer => {
+                this.squishBuffer = audioBuffer;
+            })
+            .catch(e => console.warn("Audio load failed", e));
+    }
+
+    playSquish() {
+        if (!this.squishBuffer || !this.audioCtx) return;
+        if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+        
+        const source = this.audioCtx.createBufferSource();
+        source.buffer = this.squishBuffer;
+        // Randomize pitch slightly
+        source.playbackRate.value = 0.8 + Math.random() * 0.4;
+        
+        const gainNode = this.audioCtx.createGain();
+        gainNode.gain.value = 0.2;
+        
+        source.connect(gainNode);
+        gainNode.connect(this.audioCtx.destination);
+        source.start(0);
     }
 
     initEnvironment() {
@@ -295,9 +341,10 @@ export class App {
                     });
 
                     // Play sound with throttle
-                    if (this.squishSound.paused || this.squishSound.currentTime > 0.2) {
-                        this.squishSound.currentTime = 0;
-                        this.squishSound.play().catch(() => {}); // Ignore interaction errors
+                    const now = Date.now();
+                    if (!this.lastSoundTime || now - this.lastSoundTime > 80) {
+                        this.playSquish();
+                        this.lastSoundTime = now;
                     }
                 }
             } else {

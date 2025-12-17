@@ -66,6 +66,7 @@ export class App {
         const dirLight = new THREE.DirectionalLight(0xffffff, 2);
         dirLight.position.set(3, 10, 10);
         dirLight.castShadow = true;
+        dirLight.shadow.bias = -0.0005; // Reduces shadow artifacts (holes)
         dirLight.shadow.camera.top = 2;
         dirLight.shadow.camera.bottom = -2;
         dirLight.shadow.camera.left = -2;
@@ -85,7 +86,7 @@ export class App {
         this.tools = {
             current: 'pull', // pull, push, smooth, flatten
             radius: 0.15,
-            intensity: 0.5,
+            intensity: 0.3, // Lower default intensity for better control
             isSpinning: false,
             wireframe: false
         };
@@ -108,6 +109,36 @@ export class App {
 
         // Event Listeners
         window.addEventListener('resize', this.onWindowResize.bind(this));
+        
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return; // Ignore if typing in input
+            
+            switch(e.key.toLowerCase()) {
+                case '1': this.setTool('pull'); break;
+                case '2': this.setTool('push'); break;
+                case '3': this.setTool('smooth'); break;
+                case '4': this.setTool('flatten'); break;
+                case 'z': 
+                    if (e.ctrlKey || e.metaKey) {
+                        if (e.shiftKey) {
+                            this.sculptEngine.redo();
+                            this.playSquish();
+                        } else {
+                            this.sculptEngine.undo();
+                            this.playSquish();
+                        }
+                    }
+                    break;
+                case 'y':
+                    if (e.ctrlKey || e.metaKey) {
+                        this.sculptEngine.redo();
+                        this.playSquish();
+                    }
+                    break;
+            }
+        });
+
         this.setupUI();
         
         // Start Loop
@@ -190,9 +221,10 @@ export class App {
         const material = new THREE.MeshStandardMaterial({
             color: 0xcc8855, // Clay color
             roughness: 0.6,
-            metalness: 0.0,
+            metalness: 0.1,
             flatShading: false,
-            wireframe: this.tools.wireframe
+            wireframe: this.tools.wireframe,
+            side: THREE.DoubleSide // Prevents "holes" from backface culling when mesh folds
         });
 
         this.targetMesh = new THREE.Mesh(geometry, material);
@@ -204,13 +236,19 @@ export class App {
         this.sculptEngine.setMesh(this.targetMesh);
     }
     
+    setTool(toolName) {
+        this.tools.current = toolName;
+        document.querySelectorAll('.tool-btn').forEach(b => {
+            if (b.dataset.tool === toolName) b.classList.add('active');
+            else b.classList.remove('active');
+        });
+    }
+
     setupUI() {
         // Tools
         document.querySelectorAll('.tool-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-                e.target.classList.add('active');
-                this.tools.current = e.target.dataset.tool;
+                this.setTool(e.target.dataset.tool);
             });
         });
 
@@ -304,7 +342,9 @@ export class App {
             mesh.material = new THREE.MeshStandardMaterial({
                 color: 0xcc8855,
                 roughness: 0.6,
-                wireframe: this.tools.wireframe
+                metalness: 0.1,
+                wireframe: this.tools.wireframe,
+                side: THREE.DoubleSide
             });
             
             mesh.castShadow = true;

@@ -106,74 +106,66 @@ export class SculptEngine {
         const p = this._pos;
         let modified = false;
 
-        // Pre-calculation for compound tools (Smooth, Flatten)
+        // Pass 1: Gather affected vertices and calculate area averages
+        // This is done for ALL tools now to enable safer "Area Normal" sculpting
         let affectedIndices = [];
         this._avgPos.set(0,0,0);
         this._avgNormal.set(0,0,0);
 
-        if (params.tool === 'smooth' || params.tool === 'flatten') {
-            for (let i = 0; i < count; i++) {
-                p.fromBufferAttribute(positions, i);
-                if (p.distanceToSquared(this._localHit) < localRadiusSq) {
-                    affectedIndices.push(i);
-                    this._avgPos.add(p);
-                    this._v1.fromBufferAttribute(normals, i);
-                    this._avgNormal.add(this._v1);
-                }
-            }
-            if (affectedIndices.length > 0) {
-                this._avgPos.divideScalar(affectedIndices.length);
-                this._avgNormal.normalize();
-            } else {
-                return; // Nothing to do
+        for (let i = 0; i < count; i++) {
+            p.fromBufferAttribute(positions, i);
+            if (p.distanceToSquared(this._localHit) < localRadiusSq) {
+                affectedIndices.push(i);
+                this._avgPos.add(p);
+                this._v1.fromBufferAttribute(normals, i);
+                this._avgNormal.add(this._v1);
             }
         }
 
-        // Apply deformation
-        const loopCount = (params.tool === 'smooth' || params.tool === 'flatten') ? affectedIndices.length : count;
-        
-        for (let k = 0; k < loopCount; k++) {
-            const i = (params.tool === 'smooth' || params.tool === 'flatten') ? affectedIndices[k] : k;
+        if (affectedIndices.length === 0) return;
+
+        // Finalize averages
+        this._avgPos.divideScalar(affectedIndices.length);
+        this._avgNormal.normalize();
+
+        // Pass 2: Apply Deformation
+        for (let k = 0; k < affectedIndices.length; k++) {
+            const i = affectedIndices[k];
             
             p.fromBufferAttribute(positions, i);
-            const distSq = p.distanceToSquared(this._localHit);
+            // Re-calc distance (optimized: we could cache this, but it's cheap)
+            const dist = p.distanceTo(this._localHit);
+            
+            let falloff = Math.max(0, 1 - dist / localRadius);
+            falloff = falloff * falloff * (3 - 2 * falloff); // Smoother Hermite blend
 
-            if (distSq < localRadiusSq) {
-                const dist = Math.sqrt(distSq);
-                let falloff = Math.max(0, 1 - dist / localRadius);
-                falloff = falloff * falloff * (3 - 2 * falloff); // Smoother Hermite blend
+            const force = params.intensity * falloff * 0.02;
 
-                const force = params.intensity * falloff * 0.02;
-
-                if (params.tool === 'pull') {
-                    this._normal.fromBufferAttribute(normals, i);
-                    p.addScaledVector(this._normal, force);
-                    modified = true;
-                } 
-                else if (params.tool === 'push') {
-                    this._normal.fromBufferAttribute(normals, i);
-                    p.addScaledVector(this._normal, -force);
-                    modified = true;
-                } 
-                else if (params.tool === 'smooth') {
-                    // Move towards the average position of the brush area
-                    // This has a shrinking effect but is stable
-                    p.lerp(this._avgPos, force * 0.5);
-                    modified = true;
-                } 
-                else if (params.tool === 'flatten') {
-                    // Project onto the plane defined by _avgPos and _avgNormal
-                    // Vector from plane point to vertex
-                    this._v1.subVectors(p, this._avgPos);
-                    // Distance to plane
-                    const d = this._v1.dot(this._avgNormal);
-                    // Move vertex towards plane against normal
-                    p.addScaledVector(this._avgNormal, -d * force * 2.0); // Stronger effect for flatten
-                    modified = true;
-                }
-
-                positions.setXYZ(i, p.x, p.y, p.z);
+            if (params.tool === 'pull') {
+                // Use Area Normal (avgNormal) instead of Vertex Normal
+                // This prevents vertices from splaying out and creating holes/tearing
+                p.addScaledVector(this._avgNormal, force);
+                modified = true;
+            } 
+            else if (params.tool === 'push') {
+                // Same for push - moves the whole patch uniformly
+                p.addScaledVector(this._avgNormal, -force);
+                modified = true;
+            } 
+            else if (params.tool === 'smooth') {
+                // Move towards the average position of the brush area
+                p.lerp(this._avgPos, force * 0.5);
+                modified = true;
+            } 
+            else if (params.tool === 'flatten') {
+                // Project onto the plane defined by _avgPos and _avgNormal
+                this._v1.subVectors(p, this._avgPos);
+                const d = this._v1.dot(this._avgNormal);
+                p.addScaledVector(this._avgNormal, -d * force * 2.0); 
+                modified = true;
             }
+
+            positions.setXYZ(i, p.x, p.y, p.z);
         }
 
         if (modified) {

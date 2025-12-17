@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>VR/Desktop 3D Sculptor</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: white;
+        }
+        #container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+            pointer-events: none; /* Let clicks pass through to canvas when not on UI */
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 300px;
+        }
+        .panel {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            pointer-events: auto;
+        }
+        h3 { margin: 0 0 10px 0; font-size: 16px; color: #ffa500; text-transform: uppercase; letter-spacing: 1px; }
+        .control-group {
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        label { font-size: 12px; color: #ccc; }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        button {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 12px;
+        }
+        button:hover { background: #444; }
+        button.active { background: #ffa500; color: #000; font-weight: bold; }
+        
+        #file-input { display: none; }
+        
+        /* Mobile/VR specific notice */
+        #vr-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+    </style>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://esm.sh/three@0.160.0",
+            "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div id="container"></div>
+    
+    <div id="ui-layer">
+        <div class="panel">
+            <h3>Sculpt Tools</h3>
+            <div class="control-group">
+                <label>Tool Type</label>
+                <div class="btn-grid">
+                    <button class="tool-btn active" data-tool="pull">Pull (Add)</button>
+                    <button class="tool-btn" data-tool="push">Push (Sub)</button>
+                    <button class="tool-btn" data-tool="smooth">Smooth</button>
+                    <button class="tool-btn" data-tool="flatten">Flatten</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label>Brush Size</label>
+                <input type="range" id="size-slider" min="0.05" max="0.5" step="0.01" value="0.15">
+            </div>
+            
+            <div class="control-group">
+                <label>Intensity</label>
+                <input type="range" id="intensity-slider" min="0.1" max="1.0" step="0.05" value="0.5">
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Scene</h3>
+            <div class="btn-grid">
+                <button id="reset-btn">Reset Sphere</button>
+                <button id="import-btn">Import Model</button>
+                <button id="toggle-spin">Toggle Spin</button>
+                <button id="export-btn">Export OBJ</button>
+            </div>
+            <div class="control-group" style="margin-top:10px;">
+                <label>Wireframe</label>
+                <input type="checkbox" id="wireframe-toggle">
+            </div>
+        </div>
+    </div>
+
+    <div id="vr-hint">Desktop: Left Click to Sculpt | VR: Trigger to Sculpt</div>
+
+    <input type="file" id="file-input" accept=".obj,.glb,.gltf">
+
+    <script type="module" src="./src/App.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
